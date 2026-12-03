@@ -22,6 +22,7 @@ Remove-Item (Join-Path $layout 'LEEME.txt') -Force
 # Nada de configuraciones ni sonidos personales dentro del paquete
 Get-ChildItem $layout -Filter '*config*.json' | Remove-Item -Force
 Copy-Item (Join-Path $PSScriptRoot 'Assets') (Join-Path $layout 'Assets') -Recurse
+Copy-Item (Join-Path $PSScriptRoot 'Strings') (Join-Path $layout 'Strings') -Recurse
 $manifest = (Get-Content (Join-Path $PSScriptRoot 'AppxManifest.xml') -Raw).
     Replace('{{NAME}}', $id.name).Replace('{{PUBLISHER}}', $id.publisher).
     Replace('{{PUBLISHER_DISPLAY_NAME}}', $id.publisherDisplayName).Replace('{{VERSION}}', $id.version)
@@ -36,6 +37,8 @@ $x.SelectNodes('//packaging') | ForEach-Object { $_.ParentNode.RemoveChild($_) |
 $x.Save($cfg)
 & (Join-Path $bin 'makepri.exe') new /pr $layout /cf $cfg /mn (Join-Path $layout 'AppxManifest.xml') /of (Join-Path $layout 'resources.pri') /o | Out-Null
 if ($LASTEXITCODE -ne 0) { throw 'makepri falló' }
+# Los textos ya están dentro de resources.pri
+Remove-Item (Join-Path $layout 'Strings') -Recurse -Force
 
 # 3. Paquete
 $out = Join-Path $repo ("dist\PadBox-{0}.msix" -f $id.version)

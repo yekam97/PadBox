@@ -11,7 +11,8 @@
   <Identity Name="{{NAME}}" Publisher="{{PUBLISHER}}" Version="{{VERSION}}" ProcessorArchitecture="neutral" />
 
   <Properties>
-    <DisplayName>PadBox</DisplayName>
+    <!-- Nombre de la ficha, en store\Strings. En el menú Inicio sigue siendo «PadBox». -->
+    <DisplayName>ms-resource:StoreName</DisplayName>
     <PublisherDisplayName>{{PUBLISHER_DISPLAY_NAME}}</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
