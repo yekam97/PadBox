@@ -25,7 +25,7 @@ Copia y pega estos textos en Partner Center (partner.microsoft.com → Apps y ju
 
 ## 3. Ficha en español (idioma: es)
 
-**Nombre:** PadBox
+**Nombre:** PadBox - Controlador MIDI de pads (reservado; sale del paquete, `store\Strings`, desde la 1.2.1)
 
 **Descripción breve (hasta 1000 caracteres; aparece arriba en la página):**
 
@@ -61,9 +61,9 @@ Requiere un controlador MIDI USB. PadBox no recoge datos ni necesita internet.
 
 PadBox es una app independiente: no está afiliada a M-VAVE, Akai, Novation, OBS, Adobe ni a otras marcas mencionadas, ni cuenta con su respaldo. Sus nombres se usan solo para indicar compatibilidad y pertenecen a sus dueños.
 
-**Novedades de esta versión (1.2.0):**
+**Novedades de esta versión (paquete 1.2.1, con el mismo programa que la 1.2.0):**
 
-Nueva guía de bienvenida paso a paso. El aviso de modo y de preset ahora se ve encima de las demás apps.
+Nuevo nombre en la tienda: PadBox - Controlador MIDI de pads. La app funciona igual que antes.
 
 **Características del producto (una por línea, hasta 20):**
 
@@ -87,7 +87,7 @@ Nueva guía de bienvenida paso a paso. El aviso de modo y de preset ahora se ve 
 
 ## 4. Ficha en inglés (idioma en-us)
 
-**Product name:** PadBox
+**Product name:** PadBox - MIDI Pad Controller (reserved; comes from the package since 1.2.1)
 
 **Short description:** Turn your MIDI pad controller into an instrument with its own beats and sounds, and into a shortcut panel for Windows and your programs. Pad 1 switches between Music and Office; pads 2 and 3 switch presets.
 
@@ -121,7 +121,7 @@ Requires a USB MIDI controller. PadBox collects no data and needs no internet co
 
 PadBox is an independent app: it is not affiliated with or endorsed by M-VAVE, Akai, Novation, OBS, Adobe or any other brand mentioned. Their names are used only to indicate compatibility and belong to their owners.
 
-**What's new in this version:** New step-by-step welcome guide. The mode and preset notice now appears on top of other apps.
+**What's new in this version:** New name in the Store: PadBox - MIDI Pad Controller. The app works the same as before.
 
 **Product features:**
 
