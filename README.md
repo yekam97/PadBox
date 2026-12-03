@@ -15,7 +15,7 @@ La app está en **español e inglés**: se abre en el idioma de Windows y puedes
 
 ## Descargar
 
-**Microsoft Store (recomendado):** [PadBox en la Microsoft Store](https://apps.microsoft.com/detail/9N7H11FB7SL7). Se instala y se actualiza solo.
+**Microsoft Store (recomendado):** [PadBox en la Microsoft Store](https://apps.microsoft.com/detail/9N7H11FB7SL7?cid=github). Se instala y se actualiza solo.
 
 **Versión portable:**
 
@@ -81,6 +81,6 @@ PadBox no está afiliado a M-VAVE, Akai, Novation, OBS, Adobe ni Microsoft. Sus 
 
 **PadBox** turns a MIDI pad controller into an instrument and a Windows shortcut panel. It includes music presets with looped beats, custom sounds (mp3/wav), synced drum-pad loops, and office presets for Windows, browsers, OBS, Photoshop, Illustrator and Word/Excel. Pad 1 switches modes, and pads 2 and 3 switch presets. The app is in English and Spanish: it follows your Windows language, and you can change it under "Language". It is tested on the M-VAVE SMC-PAD Pocket (with RGB pad colors); profiles for Akai, other M-VAVE models and Novation Launchpad are untested, and other controllers can be set up with "Detect pads".
 
-Get it on the [Microsoft Store](https://apps.microsoft.com/detail/9N7H11FB7SL7), or download the portable version from the [download page](https://yekam97.github.io/padbox/). Runs on Windows 10/11. Build it with `build.bat`. Licensed under MIT.
+Get it on the [Microsoft Store](https://apps.microsoft.com/detail/9N7H11FB7SL7?cid=github), or download the portable version from the [download page](https://yekam97.github.io/padbox/). Runs on Windows 10/11. Build it with `build.bat`. Licensed under MIT.
 
 ![PadBox in English](docs/en/captura-primera-vez.png)
