@@ -2,6 +2,8 @@
 
 Copia y pega estos textos en Partner Center (partner.microsoft.com → Apps y juegos → PadBox).
 
+**Envío 4 (paquete 1.2.1, nombre nuevo en la tienda):** enviado a certificación el 3 de diciembre de 2026. Se publica solo en cuanto lo aprueben.
+
 ---
 
 ## 1. Propiedades
