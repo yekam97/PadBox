@@ -305,6 +305,21 @@ namespace PadBox
             {" sonidos asignados desde el pad ", " sounds assigned starting at pad "},
             {"Elige un sonido para el pad ", "Choose a sound for pad "},
             {"Elige una «Salida música» abajo para oír los pads.", "Choose a “Music output” below to hear the pads."},
+            {"Sugerencias", "Suggestions"},
+            {"¿Qué mejorarías o qué le falta a PadBox? Tu mensaje le llega directo a quien la desarrolla.", "What would you improve, or what is PadBox missing? Your message goes straight to its developer."},
+            {"Tu sugerencia", "Your suggestion"},
+            {"Cuéntame tu idea o qué no te funcionó", "Tell me your idea or what did not work"},
+            {"Al pulsar Enviar se manda por internet, mediante el servicio Formspree, solo este mensaje, tu correo si lo escribes, las versiones de PadBox y Windows y el idioma. Nunca tu configuración ni tus sonidos.", "When you press Send, only this message, your email if you type it, the PadBox and Windows versions and the language are sent over the internet through the Formspree service. Never your settings or your sounds."},
+            {"Enviar sugerencia", "Send suggestion"},
+            {"Enviando…", "Sending…"},
+            {"¡Gracias! Tu sugerencia se envió.", "Thank you! Your suggestion was sent."},
+            {"Escribe tu sugerencia antes de enviarla.", "Write your suggestion before sending it."},
+            {"Revisa el correo: parece incompleto. También puedes dejarlo vacío.", "Check the email: it looks incomplete. You can also leave it empty."},
+            {"No hay conexión a internet. Tu texto sigue aquí para que lo intentes más tarde.", "There is no internet connection. Your text is still here so you can try again later."},
+            {"Se enviaron muchas sugerencias seguidas. Tu texto sigue aquí; inténtalo en unos minutos.", "Too many suggestions were sent in a row. Your text is still here; try again in a few minutes."},
+            {"No se pudo enviar. Tu texto sigue aquí; inténtalo más tarde.", "It could not be sent. Your text is still here; try again later."},
+            {"Tu correo (opcional, solo si quieres que te responda)", "Your email (optional, only if you want a reply)"},
+            {"Cerrar", "Close"},
             {"Aceptar", "OK"},
             {"Cancelar", "Cancel"},
             {"Duplicar preset", "Duplicate preset"},
@@ -2304,7 +2319,156 @@ namespace PadBox
     }
 
     // ---------- ventana principal ----------
+<<<<<<< HEAD
     public partial class MainForm : Form
+=======
+    // ---------- sugerencias ----------
+    // Envía lo que escribe el usuario a un formulario de Formspree, que lo reenvía por correo al autor. La app solo
+    // conoce el código del formulario, nunca el correo, y no se conecta a nada hasta que se pulsa Enviar.
+    static class Suggestions
+    {
+        public enum Result { Sent, Empty, InvalidEmail, NoConnection, TooMany, Failed }
+        public const int MaxLength = 4000;
+        const string FormUrl = "https://formspree.io/f/xvgwylkw";
+
+        // Pruebas: PADBOX_SUGERENCIAS cambia el destino, solo por una dirección de este mismo equipo
+        static Uri Endpoint()
+        {
+            Uri u;
+            var test = Environment.GetEnvironmentVariable("PADBOX_SUGERENCIAS");
+            return Uri.TryCreate(test, UriKind.Absolute, out u) && u.IsLoopback && u.Scheme == Uri.UriSchemeHttp ? u : new Uri(FormUrl);
+        }
+
+        // Environment.OSVersion dice «6.2» en apps sin manifiesto de compatibilidad: el número real está en el registro
+        static string WindowsVersion()
+        {
+            try { return "10.0." + Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion", "CurrentBuildNumber", "0"); }
+            catch (Exception) { return Environment.OSVersion.Version.ToString(); }
+        }
+
+        public static Result Send(string message, string email)
+        {
+            message = (message ?? "").Trim(); email = (email ?? "").Trim();
+            if (message.Length == 0) return Result.Empty;
+            if (email.Length > 0 && !System.Text.RegularExpressions.Regex.IsMatch(email, @"^[^@\s]+@[^@\s]+\.[^@\s]{2,}$")) return Result.InvalidEmail;
+            if (message.Length > MaxLength) message = message.Substring(0, MaxLength);
+
+            var fields = new Dictionary<string, string> {
+                { "_subject", "Sugerencia: PadBox" }, { "app", "PadBox " + Program.Version }, { "message", message },
+                { "windows", WindowsVersion() }, { "language", L.En ? "en" : "es" } };
+            if (email.Length > 0) fields["email"] = email;   // Formspree lo usa como dirección de respuesta
+            // WebUtility y no Uri.EscapeDataString: este último falla con emojis cortados
+            var body = Encoding.ASCII.GetBytes(string.Join("&", fields.Select(f => f.Key + "=" + System.Net.WebUtility.UrlEncode(f.Value)).ToArray()));
+            try
+            {
+                System.Net.ServicePointManager.SecurityProtocol |= System.Net.SecurityProtocolType.Tls12;
+                var rq = (System.Net.HttpWebRequest)System.Net.WebRequest.Create(Endpoint());
+                rq.Method = "POST"; rq.Accept = "application/json"; rq.UserAgent = "PadBox/" + Program.Version;
+                rq.ContentType = "application/x-www-form-urlencoded"; rq.Timeout = 20000; rq.ReadWriteTimeout = 20000;
+                using (var s = rq.GetRequestStream()) s.Write(body, 0, body.Length);
+                using (rq.GetResponse()) { }
+                return Result.Sent;
+            }
+            catch (System.Net.WebException e)
+            {
+                var r = e.Response as System.Net.HttpWebResponse;
+                if (r == null) return Result.NoConnection;
+                using (r) return (int)r.StatusCode == 429 ? Result.TooMany : Result.Failed;
+            }
+        }
+
+        public static string Describe(Result r)
+        {
+            switch (r)
+            {
+                case Result.Sent: return L.T("¡Gracias! Tu sugerencia se envió.");
+                case Result.Empty: return L.T("Escribe tu sugerencia antes de enviarla.");
+                case Result.InvalidEmail: return L.T("Revisa el correo: parece incompleto. También puedes dejarlo vacío.");
+                case Result.NoConnection: return L.T("No hay conexión a internet. Tu texto sigue aquí para que lo intentes más tarde.");
+                case Result.TooMany: return L.T("Se enviaron muchas sugerencias seguidas. Tu texto sigue aquí; inténtalo en unos minutos.");
+                default: return L.T("No se pudo enviar. Tu texto sigue aquí; inténtalo más tarde.");
+            }
+        }
+    }
+
+    class SuggestionForm : Form
+    {
+        public readonly TextBox Message, Email;
+        readonly Label lblStatus;
+        readonly Button btnSend;
+        bool sending;
+
+        public SuggestionForm()
+        {
+            SuspendLayout();
+            AutoScaleDimensions = new SizeF(96f, 96f);
+            AutoScaleMode = AutoScaleMode.Dpi;
+            Text = L.T("Sugerencias") + " · PadBox";
+            FormBorderStyle = FormBorderStyle.FixedDialog;
+            MaximizeBox = false; MinimizeBox = false; ShowInTaskbar = false;
+            StartPosition = FormStartPosition.CenterParent;
+            BackColor = Theme.Bg; ForeColor = Theme.Text; Font = Theme.Base;
+            ClientSize = new Size(500, 470);
+            KeyPreview = true;
+
+            var intro = new Label { Font = Theme.Base, Left = 22, Top = 18, Width = 456, Height = 42, Text = L.T("¿Qué mejorarías o qué le falta a PadBox? Tu mensaje le llega directo a quien la desarrolla.") };
+            var capMsg = new Label { Left = 22, Top = 68, AutoSize = true, ForeColor = Theme.Muted, Text = L.T("Tu sugerencia") };
+            // Fuente propia y Multiline antes que el alto: si no, en pantallas al 150 % el alto se escala dos veces
+            Message = new TextBox { Font = Theme.Base, Multiline = true, Left = 22, Top = 90, Width = 456, Height = 130, AcceptsReturn = true, ScrollBars = ScrollBars.Vertical, MaxLength = Suggestions.MaxLength, BackColor = Theme.Field, ForeColor = Theme.Text, BorderStyle = BorderStyle.FixedSingle, AccessibleName = L.T("Tu sugerencia") };
+            var capMail = new Label { Left = 22, Top = 234, AutoSize = true, ForeColor = Theme.Muted, Text = L.T("Tu correo (opcional, solo si quieres que te responda)") };
+            Email = new TextBox { Font = Theme.Base, Left = 22, Top = 256, Width = 456, MaxLength = 254, BackColor = Theme.Field, ForeColor = Theme.Text, BorderStyle = BorderStyle.FixedSingle, AccessibleName = L.T("Tu correo (opcional, solo si quieres que te responda)") };
+            var note = new Label { Left = 22, Top = 292, Width = 456, Height = 66, ForeColor = Theme.Muted, Font = Theme.Small, Text = L.T("Al pulsar Enviar se manda por internet, mediante el servicio Formspree, solo este mensaje, tu correo si lo escribes, las versiones de PadBox y Windows y el idioma. Nunca tu configuración ni tus sonidos.") };
+            lblStatus = new Label { Font = Theme.Base, Left = 22, Top = 362, Width = 456, Height = 44 };
+            btnSend = MkButton(L.T("Enviar sugerencia"), 208, 170, Theme.Music, Color.White);
+            btnSend.Click += (s, e) => Send();
+            var bClose = MkButton(L.T("Cerrar"), 388, 90, Theme.Field, Theme.Text);
+            bClose.Click += (s, e) => Close();
+            Controls.AddRange(new Control[] { intro, capMsg, Message, capMail, Email, note, lblStatus, btnSend, bClose });
+            ResumeLayout(false);
+            PerformLayout();
+        }
+        static Button MkButton(string text, int left, int width, Color back, Color fore)
+        {
+            var b = new Button { Text = text, Left = left, Top = 416, Width = width, Height = 36, FlatStyle = FlatStyle.Flat, BackColor = back, ForeColor = fore, Cursor = Cursors.Hand, UseVisualStyleBackColor = false };
+            b.FlatAppearance.BorderColor = back == Theme.Field ? Theme.Line : back;
+            b.FlatAppearance.MouseOverBackColor = Theme.Blend(back, Color.White, .12);
+            return b;
+        }
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            base.OnKeyDown(e);
+            if (e.KeyCode == Keys.Escape) Close();
+        }
+        public string StatusText { get { return lblStatus.Text; } }
+        public bool Sending { get { return sending; } }
+
+        public void Send()
+        {
+            if (sending) return;
+            sending = true;
+            btnSend.Enabled = false;
+            Show(L.T("Enviando…"), Theme.Muted);
+            string msg = Message.Text, mail = Email.Text;
+            System.Threading.ThreadPool.QueueUserWorkItem(o =>
+            {
+                Suggestions.Result r;
+                try { r = Suggestions.Send(msg, mail); } catch (Exception) { r = Suggestions.Result.Failed; }
+                try { BeginInvoke(new Action(() => Done(r, msg))); } catch (InvalidOperationException) { }   // cerraron la ventana mientras se enviaba
+            });
+        }
+        void Done(Suggestions.Result r, string msg)
+        {
+            sending = false;
+            btnSend.Enabled = true;
+            bool ok = r == Suggestions.Result.Sent;
+            Show(Suggestions.Describe(r), ok ? Theme.Ok : Theme.Warn);
+            if (ok && Message.Text == msg) Message.Clear();   // si falla, el texto se queda para reintentarlo
+        }
+        void Show(string text, Color color) { lblStatus.ForeColor = color; lblStatus.Text = text; }
+    }
+
+    public class MainForm : Form
+>>>>>>> b2389094
     {
         [DllImport("user32.dll")] static extern short GetAsyncKeyState(int vk);
 
@@ -2604,6 +2768,7 @@ namespace PadBox
             chkStartup = new CheckBox { Text = L.T("Iniciar con Windows"), AutoSize = true, Margin = new Padding(0, 7, 14, 0), Checked = StartupEnabled() };
             chkStartup.CheckedChanged += (s, e) => { if (!loading) SetStartup(chkStartup.Checked); };
             var bReset = MkButton(L.T("Restaurar presets"), 136); bReset.Click += (s, e) => ResetPresets();
+            var bSuggest = MkButton(L.T("Sugerencias"), 104); bSuggest.Click += (s, e) => ShowSuggestions();
             var cboLang = MkCombo(120);
             cboLang.Items.AddRange(new object[] { L.T("Automático"), "Español", "English" });
             cboLang.SelectedIndex = cfg.Lang == "es" ? 1 : cfg.Lang == "en" ? 2 : 0;
@@ -2628,9 +2793,13 @@ namespace PadBox
                 OpenIn();   // vuelve a abrir con el perfil nuevo (notas, número de pads y luces)
                 RefreshAll();
             };
+<<<<<<< HEAD
             bflow.Controls.AddRange(new Control[] { lblConn, Inline(L.T("Controlador:"), 0), cboDevice, Inline(L.T("Entrada:"), 8), cboIn, Inline(L.T("Salida música:"), 8), cboOut, bRefresh, btnDetect, chkOsd, chkStartup, chkLights });
             BuildFx(bflow);
             bflow.Controls.AddRange(new Control[] { bReset, Inline(L.T("Idioma:"), 8), cboLang });
+=======
+            bflow.Controls.AddRange(new Control[] { lblConn, Inline(L.T("Controlador:"), 0), cboDevice, Inline(L.T("Entrada:"), 8), cboIn, Inline(L.T("Salida música:"), 8), cboOut, bRefresh, btnDetect, chkOsd, chkStartup, chkLights, bReset, Inline(L.T("Idioma:"), 8), cboLang, bSuggest });
+>>>>>>> b2389094
             bottom.Controls.Add(bflow);
             bottom.Controls.Add(lblStatus);
 
@@ -2698,6 +2867,7 @@ namespace PadBox
             menu.Items.Add(L.T("Modo música"), null, (s, e) => SetMode(false));
             menu.Items.Add(L.T("Modo oficina"), null, (s, e) => SetMode(true));
             menu.Items.Add(L.T("Guía rápida"), null, (s, e) => ShowTour());
+            menu.Items.Add(L.T("Sugerencias"), null, (s, e) => ShowSuggestions());
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(L.T("Salir"), null, (s, e) => Quit());
             tray = new NotifyIcon { Icon = Icon, Text = "PadBox", Visible = true, ContextMenuStrip = menu };
@@ -2707,8 +2877,20 @@ namespace PadBox
         public void Quit()
         {
             exiting = true;
+            if (suggest != null) { suggest.Close(); BeginInvoke(new Action(Close)); return; }
             if (tour != null) { tour.Close(); BeginInvoke(new Action(Close)); return; }   // primero cierra la guía, que está abierta encima
             Close();
+        }
+
+        // ---------- sugerencias ----------
+        SuggestionForm suggest;
+        void ShowSuggestions()
+        {
+            if (tour != null) { tour.Activate(); return; }
+            if (suggest != null) { suggest.Activate(); return; }
+            ShowMain();
+            using (suggest = new SuggestionForm()) suggest.ShowDialog(this);
+            suggest = null;
         }
 
         // ---------- guía de bienvenida ----------
@@ -2716,7 +2898,11 @@ namespace PadBox
         void ShowTour()
         {
             if (tour != null) { tour.Activate(); return; }
+<<<<<<< HEAD
             ExitLearn();
+=======
+            if (suggest != null) { suggest.Activate(); return; }
+>>>>>>> b2389094
             ShowMain();
             bool wasOffice = cfg.OfficeMode;
             tray.ContextMenuStrip.Enabled = false;
@@ -4100,6 +4286,27 @@ namespace PadBox
                     Environment.Exit(0);
                 };
                 Application.Run(t);
+                return;
+            }
+
+            // pruebas: --shot-suggest archivo.png [mensaje correo]; con mensaje y PADBOX_SUGERENCIAS apuntando a este equipo, también envía
+            int sg = Array.IndexOf(args, "--shot-suggest");
+            if (sg >= 0 && sg + 1 < args.Length)
+            {
+                var f = new SuggestionForm { StartPosition = FormStartPosition.CenterScreen };
+                f.Shown += (s, e) =>
+                {
+                    if (sg + 3 < args.Length && Environment.GetEnvironmentVariable("PADBOX_SUGERENCIAS") != null)
+                    {
+                        f.Message.Text = args[sg + 2]; f.Email.Text = args[sg + 3];
+                        f.Send();
+                        while (f.Sending) Pump(50);
+                    }
+                    Pump(200);
+                    using (var bmp = new Bitmap(f.Width, f.Height)) { f.DrawToBitmap(bmp, new Rectangle(0, 0, f.Width, f.Height)); bmp.Save(args[sg + 1]); }
+                    Environment.Exit(0);
+                };
+                Application.Run(f);
                 return;
             }
 
