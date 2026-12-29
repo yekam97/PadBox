@@ -2,7 +2,9 @@
 
 Copia y pega estos textos en Partner Center (partner.microsoft.com → Apps y juegos → PadBox).
 
-**Envío 4 (paquete 1.2.1, nombre nuevo en la tienda):** enviado a certificación el 3 de diciembre de 2026. Se publica solo en cuanto lo aprueben.
+**Envío 5 (1.3.0, formulario de sugerencias):** enviado a certificación el 28 de diciembre de 2026. Se publica solo en cuanto lo aprueben.
+
+**Envío 4 (paquete 1.2.1, nombre nuevo en la tienda):** publicado en diciembre de 2026.
 
 ---
 
@@ -59,13 +61,13 @@ CONTROLADORES
 
 La app está en español e inglés: se abre en el idioma de Windows y puedes cambiarlo en «Idioma».
 
-Requiere un controlador MIDI USB. PadBox no recoge datos ni necesita internet.
+Requiere un controlador MIDI USB. PadBox funciona sin internet; solo se conecta si decides enviar una sugerencia.
 
 PadBox es una app independiente: no está afiliada a M-VAVE, Akai, Novation, OBS, Adobe ni a otras marcas mencionadas, ni cuenta con su respaldo. Sus nombres se usan solo para indicar compatibilidad y pertenecen a sus dueños.
 
-**Novedades de esta versión (paquete 1.2.1, con el mismo programa que la 1.2.0):**
+**Novedades de esta versión (1.3.0):**
 
-Nuevo nombre en la tienda: PadBox - Controlador MIDI de pads. La app funciona igual que antes.
+Ahora puedes enviar tus sugerencias desde la propia app, con el botón «Sugerencias»: escribe tu idea y, si quieres respuesta, tu correo.
 
 **Características del producto (una por línea, hasta 20):**
 
@@ -78,7 +80,7 @@ Nuevo nombre en la tienda: PadBox - Controlador MIDI de pads. La app funciona ig
 - Pensado para controladores MIDI de 8 o 16 pads
 - Aviso en pantalla al cambiar de modo o de preset
 - Envía notas a otros programas por un puerto MIDI virtual
-- Sin cuentas, sin anuncios y sin conexión a internet
+- Sin cuentas, sin anuncios y funciona sin internet
 - Interfaz en español e inglés
 
 **Palabras clave (hasta 7, sin nombres de otros productos):** controlador MIDI, drum pad, pads, cumbia, atajos, macro, teclas rápidas
@@ -119,11 +121,11 @@ CONTROLLERS
 
 The app is in English and Spanish: it opens in your Windows language, and you can change it under "Language".
 
-Requires a USB MIDI controller. PadBox collects no data and needs no internet connection.
+Requires a USB MIDI controller. PadBox works without the internet; it only connects if you decide to send a suggestion.
 
 PadBox is an independent app: it is not affiliated with or endorsed by M-VAVE, Akai, Novation, OBS, Adobe or any other brand mentioned. Their names are used only to indicate compatibility and belong to their owners.
 
-**What's new in this version:** New name in the Store: PadBox - MIDI Pad Controller. The app works the same as before.
+**What's new in this version:** You can now send suggestions from the app itself, with the “Suggestions” button: write your idea and, if you want a reply, your email.
 
 **Product features:**
 
@@ -136,7 +138,7 @@ PadBox is an independent app: it is not affiliated with or endorsed by M-VAVE, A
 - Designed for MIDI controllers with 8 or 16 pads
 - On-screen notice when you switch mode or preset
 - Sends notes to other programs through a virtual MIDI port
-- No accounts, no ads and no internet connection
+- No accounts, no ads and works without the internet
 
 **Keywords (up to 7, no other product names):** MIDI controller, drum pad, MIDI pads, macro pad, shortcuts, hotkeys, beat pad
 
@@ -154,7 +156,7 @@ PadBox is an independent app: it is not affiliated with or endorsed by M-VAVE, A
 
 ## 6. Notas para la certificación (Submission options → Notes for certification)
 
-PadBox is a desktop app (full trust) that reads a USB MIDI pad controller through the Windows multimedia MIDI API and, in its "Office" mode, sends the keyboard shortcuts the user assigns to each pad (SendInput), only when that pad is pressed. runFullTrust is required for MIDI input, keyboard shortcut output and the optional pad lighting control. The app works without a controller: testers can click any pad on screen to see its settings, use the "Probar" (Test) button to hear sounds and loops through the Windows synthesizer, and switch presets/modes with the buttons at the top. The interface is in Spanish. No account, no internet access, no data collection.
+PadBox is a desktop app (full trust) that reads a USB MIDI pad controller through the Windows multimedia MIDI API and, in its "Office" mode, sends the keyboard shortcuts the user assigns to each pad (SendInput), only when that pad is pressed. runFullTrust is required for MIDI input, keyboard shortcut output and the optional pad lighting control. The app works without a controller: testers can click any pad on screen to see its settings, use the "Probar" (Test) button to hear sounds and loops through the Windows synthesizer, and switch presets/modes with the buttons at the top. The interface is in Spanish. No account needed. The only network access is the optional "Suggestions" form (bottom bar), which sends the user's message through Formspree when they press Send.
 
 ## 7. Justificación de la capacidad restringida runFullTrust
 
