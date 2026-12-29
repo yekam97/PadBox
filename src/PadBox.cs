@@ -2319,9 +2319,6 @@ namespace PadBox
     }
 
     // ---------- ventana principal ----------
-<<<<<<< HEAD
-    public partial class MainForm : Form
-=======
     // ---------- sugerencias ----------
     // Envía lo que escribe el usuario a un formulario de Formspree, que lo reenvía por correo al autor. La app solo
     // conoce el código del formulario, nunca el correo, y no se conecta a nada hasta que se pulsa Enviar.
@@ -2467,8 +2464,7 @@ namespace PadBox
         void Show(string text, Color color) { lblStatus.ForeColor = color; lblStatus.Text = text; }
     }
 
-    public class MainForm : Form
->>>>>>> b2389094
+    public partial class MainForm : Form
     {
         [DllImport("user32.dll")] static extern short GetAsyncKeyState(int vk);
 
@@ -2793,13 +2789,9 @@ namespace PadBox
                 OpenIn();   // vuelve a abrir con el perfil nuevo (notas, número de pads y luces)
                 RefreshAll();
             };
-<<<<<<< HEAD
             bflow.Controls.AddRange(new Control[] { lblConn, Inline(L.T("Controlador:"), 0), cboDevice, Inline(L.T("Entrada:"), 8), cboIn, Inline(L.T("Salida música:"), 8), cboOut, bRefresh, btnDetect, chkOsd, chkStartup, chkLights });
             BuildFx(bflow);
-            bflow.Controls.AddRange(new Control[] { bReset, Inline(L.T("Idioma:"), 8), cboLang });
-=======
-            bflow.Controls.AddRange(new Control[] { lblConn, Inline(L.T("Controlador:"), 0), cboDevice, Inline(L.T("Entrada:"), 8), cboIn, Inline(L.T("Salida música:"), 8), cboOut, bRefresh, btnDetect, chkOsd, chkStartup, chkLights, bReset, Inline(L.T("Idioma:"), 8), cboLang, bSuggest });
->>>>>>> b2389094
+            bflow.Controls.AddRange(new Control[] { bReset, Inline(L.T("Idioma:"), 8), cboLang, bSuggest });
             bottom.Controls.Add(bflow);
             bottom.Controls.Add(lblStatus);
 
@@ -2898,11 +2890,8 @@ namespace PadBox
         void ShowTour()
         {
             if (tour != null) { tour.Activate(); return; }
-<<<<<<< HEAD
-            ExitLearn();
-=======
             if (suggest != null) { suggest.Activate(); return; }
->>>>>>> b2389094
+            ExitLearn();
             ShowMain();
             bool wasOffice = cfg.OfficeMode;
             tray.ContextMenuStrip.Enabled = false;
@@ -4112,7 +4101,7 @@ namespace PadBox
     {
         [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
 
-        public const string Version = "1.3.0";
+        public const string Version = "1.4.0";
         public static bool FirstRunTest;   // pruebas: deja abrir la guía sola aunque sea una prueba
         public static bool TestMode;   // capturas de prueba: no tocar las luces del pad
 

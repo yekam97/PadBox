@@ -2,7 +2,9 @@
 
 Copia y pega estos textos en Partner Center (partner.microsoft.com → Apps y juegos → PadBox).
 
-**Envío 5 (1.3.0, formulario de sugerencias):** enviado a certificación el 28 de diciembre de 2026. Se publica solo en cuanto lo aprueben.
+**Envío 6 (1.4.0, modo Aprender y luces al tocar):** preparado el 29 de diciembre de 2026.
+
+**Envío 5 (1.3.0, formulario de sugerencias):** publicado en diciembre de 2026.
 
 **Envío 4 (paquete 1.2.1, nombre nuevo en la tienda):** publicado en diciembre de 2026.
 
@@ -65,13 +67,16 @@ Requiere un controlador MIDI USB. PadBox funciona sin internet; solo se conecta 
 
 PadBox es una app independiente: no está afiliada a M-VAVE, Akai, Novation, OBS, Adobe ni a otras marcas mencionadas, ni cuenta con su respaldo. Sus nombres se usan solo para indicar compatibilidad y pertenecen a sus dueños.
 
-**Novedades de esta versión (1.3.0):**
+**Novedades de esta versión (1.4.0):**
 
-Ahora puedes enviar tus sugerencias desde la propia app, con el botón «Sugerencias»: escribe tu idea y, si quieres respuesta, tu correo.
+• Modo Aprender: PadBox ilumina el pad que sigue. Practica ritmos, ejercicios y una canción a tu velocidad, o con el tempo.
+• Crea tus lecciones: escribe notas, graba lo que tocas, carga un archivo MIDI o divide una canción en pedazos.
+• Luces al tocar: los pads de alrededor se encienden en orden. Elige un efecto o crea el tuyo.
 
 **Características del producto (una por línea, hasta 20):**
 
 - Dos modos en un solo pad: Música y Oficina
+- Modo Aprender: ilumina el pad que sigue
 - 13 presets musicales con ritmos en bucle
 - Sonidos EDM originales con bucles sincronizados
 - Carga tus propios sonidos mp3 y wav
@@ -125,11 +130,16 @@ Requires a USB MIDI controller. PadBox works without the internet; it only conne
 
 PadBox is an independent app: it is not affiliated with or endorsed by M-VAVE, Akai, Novation, OBS, Adobe or any other brand mentioned. Their names are used only to indicate compatibility and belong to their owners.
 
-**What's new in this version:** You can now send suggestions from the app itself, with the “Suggestions” button: write your idea and, if you want a reply, your email.
+**What's new in this version:**
+
+• Learn mode: PadBox lights up the next pad. Practice beats, exercises and a song at your own speed, or in time.
+• Make your own lessons: write notes, record your playing, load a MIDI file or split a song into pieces.
+• Lights on press: the pads around the one you press light up in order. Pick an effect or create your own.
 
 **Product features:**
 
 - Two modes on one pad: Music and Office
+- Learn mode: lights up the next pad
 - 13 music presets with looped beats
 - Original EDM sounds with synced loops
 - Load your own mp3 and wav sounds
