@@ -6,7 +6,7 @@ Copyright (c) 2026 yekam97 (GonStudio). Licencia MIT, ver LICENSE.txt.
 SONIDOS
 Los 13 sonidos del preset «Drum Pad EDM» se generan por síntesis (osciladores, ruido y filtros) con el
 programa GenSonidos, sin usar grabaciones ni muestras de terceros. Se pueden usar libremente.
-PadBox no incluye canciones ni melodías de terceros. Los ritmos y presets son patrones propios.
+PadBox no incluye canciones con derechos de autor vigentes: «En la gruta del rey de la montaña» (Edvard Grieg, 1875) es de dominio público y su arreglo es propio. Los ritmos y presets son patrones propios.
 El sonido de las notas lo produce el sintetizador que ya trae Windows, o el que elijas; no viene con PadBox.
 
 TUS PROPIOS SONIDOS

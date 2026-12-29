@@ -44,7 +44,7 @@ MODO MÚSICA
 • Melodías paso a paso: cada toque suena la siguiente nota.
 • Puede enviar sus notas a otros programas de música mediante un puerto MIDI virtual.
 
-PadBox no incluye canciones de terceros.
+PadBox no incluye canciones con derechos de autor vigentes.
 
 MODO OFICINA
 • Atajos con un toque para Windows y el navegador, y presets con atajos habituales de programas como OBS, Adobe Photoshop, Adobe Illustrator y Microsoft Word/Excel.
@@ -104,7 +104,7 @@ MUSIC MODE
 • Step-by-step melodies: each press plays the next note.
 • Can send its notes to other music programs through a virtual MIDI port.
 
-PadBox does not include third-party songs.
+PadBox does not include copyrighted songs.
 
 OFFICE MODE
 • One-touch shortcuts for Windows and your browser, plus presets with common shortcuts for programs such as OBS, Adobe Photoshop, Adobe Illustrator and Microsoft Word/Excel.

@@ -13,6 +13,14 @@ La app está en **español e inglés**: se abre en el idioma de Windows y puedes
 
 ![PadBox en modo Música](docs/captura-primera-vez.png)
 
+## Aprender
+
+El botón **APRENDER** abre un tutorial que ilumina los pads, en la pantalla y en el aparato (si tiene luces): **verde** = toca ahora, **azul** = sigue después, **rojo** = ese no era.
+
+- **Qué practicar:** los 13 ritmos de PadBox en tres niveles, escalas, una canción de dominio público que usa 13 pads («En la gruta del rey de la montaña», de Grieg), notas que escribes (`Do4 Re4 Mi4*2`), lo que grabas tocando, un archivo MIDI o una canción (mp3, wav, m4a), que se corta en pedazos y pone uno en cada pad.
+- **Cómo:** *Paso a paso* espera a que toques el pad correcto; *Con el tempo* mide si vas a tiempo; *Escuchar* toca la lección. La velocidad se puede bajar.
+- **Luces al tocar** (abajo): los pads de alrededor se encienden en orden. Hay cinco efectos y puedes crear los tuyos.
+
 ## Descargar
 
 **Microsoft Store (recomendado):** [PadBox en la Microsoft Store](https://apps.microsoft.com/detail/9N7H11FB7SL7?cid=github). Se instala y se actualiza solo.
@@ -67,7 +75,7 @@ Esto genera `dist\PadBox-1.0.0\` y `dist\PadBox-1.0.0.zip`. El script también e
 - Los colores del **Launchpad** usan el protocolo público de Novation (*Programmer's Reference*).
 - Los ritmos, presets y sonidos del pack EDM son originales de PadBox.
 
-PadBox no incluye canciones ni melodías de terceros. Si cargas tus propios sonidos, asegúrate de tener derecho a usarlos.
+La única canción incluida, «En la gruta del rey de la montaña» (Edvard Grieg, 1875), es de dominio público y su arreglo es propio. Si cargas tus propios sonidos, asegúrate de tener derecho a usarlos.
 
 PadBox no está afiliado a M-VAVE, Akai, Novation, OBS, Adobe ni Microsoft. Sus marcas pertenecen a sus dueños. Más detalles en [AVISOS.txt](AVISOS.txt).
 

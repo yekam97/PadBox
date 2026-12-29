@@ -21,6 +21,9 @@ Copy-Item (Join-Path $app.FullName '*') $layout -Recurse
 Remove-Item (Join-Path $layout 'LEEME.txt') -Force
 # Nada de configuraciones ni sonidos personales dentro del paquete
 Get-ChildItem $layout -Filter '*config*.json' | Remove-Item -Force
+Get-ChildItem $layout -Filter '*lecciones*.json' | Remove-Item -Force
+$own = Join-Path $layout 'Sonidos\Lecciones'
+if (Test-Path $own) { Remove-Item $own -Recurse -Force }
 Copy-Item (Join-Path $PSScriptRoot 'Assets') (Join-Path $layout 'Assets') -Recurse
 Copy-Item (Join-Path $PSScriptRoot 'Strings') (Join-Path $layout 'Strings') -Recurse
 $manifest = (Get-Content (Join-Path $PSScriptRoot 'AppxManifest.xml') -Raw).

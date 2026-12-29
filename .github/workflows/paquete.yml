@@ -1,0 +1,42 @@
+# Compila PadBox en Windows, lo prueba y arma el .zip portable y el paquete de la Microsoft Store.
+# Se ejecuta a mano (pestaña Actions) o al subir la rama "aprender". No publica nada.
+name: Paquete
+on:
+  workflow_dispatch:
+  push:
+    branches: [aprender]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compilar
+        shell: cmd
+        run: build.bat
+      - name: Probar en Windows
+        shell: pwsh
+        run: |
+          Copy-Item dist\PadBox-1.3.0 prueba -Recurse
+          $p = Start-Process prueba\PadBox.exe -ArgumentList '--lang','es','--shot-tourflow',"$pwd\guia.txt" -PassThru
+          if (-not $p.WaitForExit(60000)) { $p.Kill(); throw 'La app no terminó' }
+          Get-Content guia.txt
+          if (-not (Select-String -Path guia.txt -Pattern 'terminada=True' -Quiet)) { throw 'Falló la prueba de la guía' }
+          $p = Start-Process prueba\PadBox.exe -ArgumentList '--lang','es','--shot',"$pwd\ventana.png" -PassThru
+          if (-not $p.WaitForExit(60000)) { $p.Kill(); throw 'La ventana no abrió' }
+          if (Test-Path prueba\padbox-error.log) { Get-Content prueba\padbox-error.log; throw 'La app registró un error' }
+      - name: Paquete de la Store
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://www.nuget.org/api/v2/package/Microsoft.Windows.SDK.BuildTools/10.0.26100.1742 -OutFile bt.zip
+          Expand-Archive bt.zip tools\buildtools
+          & store\build-msix.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PadBox
+          path: |
+            dist/*.zip
+            dist/*.msix
+            ventana.png

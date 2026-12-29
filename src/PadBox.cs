@@ -20,7 +20,7 @@ namespace PadBox
     // ---------- idioma ----------
     // La app está escrita en español; en inglés se traduce cada texto con esta tabla.
     // El idioma sale de «Idioma» en la configuración, o del idioma de Windows (español si es español, si no inglés).
-    static class L
+    static partial class L
     {
         public static bool En;
 
@@ -48,7 +48,7 @@ namespace PadBox
         public static string T(string es)
         {
             string en;
-            return En && es != null && Map.TryGetValue(es, out en) ? en : es;
+            return En && es != null && (Map.TryGetValue(es, out en) || More.TryGetValue(es, out en)) ? en : es;   // More: textos de «Aprender» y «Luces»
         }
 
         static readonly Dictionary<string, string> Map = new Dictionary<string, string> {
@@ -445,6 +445,8 @@ namespace PadBox
         public string Lang { get; set; }            // idioma: null = el de Windows, "es" o "en" (se aplica al abrir la app)
         public bool TourDone { get; set; }          // ya vio (u omitió) la guía de bienvenida
         public Dictionary<string, List<int>> PadNotes { get; set; }   // notas detectadas por perfil de controlador
+        public string LightFx { get; set; }         // iluminación al tocar un pad (nombre; vacío = ninguna)
+        public List<LightFx> CustomFx { get; set; } // iluminaciones creadas por el usuario
     }
 
     // ---------- controladores compatibles ----------
@@ -529,6 +531,15 @@ namespace PadBox
         public static Color Blend(Color a, Color b, double t)
         {
             return Color.FromArgb((int)(a.R + (b.R - a.R) * t), (int)(a.G + (b.G - a.G) * t), (int)(a.B + (b.B - a.B) * t));
+        }
+
+        public static bool TryHex(string hex, out Color c)
+        {
+            c = Color.Empty;
+            int v;
+            if (string.IsNullOrEmpty(hex) || hex.Length != 7 || hex[0] != '#' || !int.TryParse(hex.Substring(1), System.Globalization.NumberStyles.HexNumber, null, out v)) return false;
+            c = Color.FromArgb(255, Color.FromArgb(v));
+            return true;
         }
 
         public static GraphicsPath Round(RectangleF r, float rad)
@@ -1532,7 +1543,7 @@ namespace PadBox
         public static string DisplayName(string key) { int i = Array.IndexOf(Keys, (key ?? "").ToLowerInvariant()); return i >= 0 ? Display[i] : key; }
 
         // Un compás de 16 semicorcheas: {paso 0-15, nota GM, velocidad}
-        static readonly Dictionary<string, int[][]> Patterns = new Dictionary<string, int[][]>(StringComparer.OrdinalIgnoreCase) {
+        internal static readonly Dictionary<string, int[][]> Patterns = new Dictionary<string, int[][]>(StringComparer.OrdinalIgnoreCase) {
             {"cumbia", new[] {
                 new[] {0, 36, 110}, new[] {8, 36, 100},                                   // bombo en 1 y 3
                 new[] {0, 74, 90}, new[] {2, 73, 70}, new[] {3, 73, 60}, new[] {4, 74, 85}, // güiro: largo-corto-corto
@@ -1711,6 +1722,7 @@ namespace PadBox
     interface IPadLights
     {
         void Apply(Color[] colors, int[] notes);
+        void Animate(Color[] colors, int[] notes);   // cuadros seguidos (iluminaciones, tutorial): más rápido, sin volver a leer el aparato
         void OnSysEx(byte[] data);
         void Shutdown(bool restore);
     }
@@ -1736,6 +1748,7 @@ namespace PadBox
             msg.Add(0xF7);
             o.SendSysEx(msg.ToArray());
         }
+        public void Animate(Color[] colors, int[] notes) { Apply(colors, notes); }
         public void OnSysEx(byte[] data) { }
         public void Shutdown(bool restore)
         {
@@ -1761,6 +1774,10 @@ namespace PadBox
         readonly Dictionary<int, byte[]> originals;   // inicio del banco → RGB originales (16 × 3)
         readonly System.Threading.Thread worker;
         Color[] pending; int[] pendingNotes;
+        bool pendingFresh;        // hay que volver a leer el banco activo antes de pintar
+        // Última lectura del banco: en las animaciones se escriben solo los pads que cambian, sin releer el aparato en cada cuadro
+        int cacheBase; byte[] cache; readonly Stopwatch cacheAge = new Stopwatch();
+        const int CacheMs = 5000;
         volatile bool stop;
         public event Action<string> Report;
         public event Action<int, byte[]> OriginalCaptured;   // para guardarlos y poder restaurarlos aunque la app se cierre de golpe
@@ -1780,6 +1797,11 @@ namespace PadBox
         }
 
         public void Apply(Color[] colors, int[] notes)
+        {
+            lock (pendLock) { pending = colors; pendingNotes = notes; pendingFresh = true; }
+            signal.Set();
+        }
+        public void Animate(Color[] colors, int[] notes)
         {
             lock (pendLock) { pending = colors; pendingNotes = notes; }
             signal.Set();
@@ -1829,21 +1851,27 @@ namespace PadBox
             {
                 signal.WaitOne();
                 if (stop) return;
-                Color[] c; int[] n;
-                lock (pendLock) { c = pending; n = pendingNotes; pending = null; }
+                Color[] c; int[] n; bool fresh;
+                lock (pendLock) { c = pending; n = pendingNotes; fresh = pendingFresh; pending = null; pendingFresh = false; }
                 if (c == null) continue;
                 lock (ioLock)
                 {
-                    try { ApplyNow(c, n); }
+                    try { ApplyNow(c, n, fresh); }
                     catch (Exception ex) { Say(L.T("Luces: ") + ex.Message); }
                 }
             }
         }
 
-        void ApplyNow(Color[] c, int[] notes)
+        void ApplyNow(Color[] c, int[] notes, bool fresh)
         {
-            int bankBase = ActiveBankBase();
-            byte[] recs = bankBase < 0 ? null : ReadReg(5, bankBase, BankBytes);
+            if (fresh || cache == null || cacheAge.ElapsedMilliseconds > CacheMs)
+            {
+                cacheBase = ActiveBankBase();
+                cache = cacheBase < 0 ? null : ReadReg(5, cacheBase, BankBytes);
+                cacheAge.Restart();
+            }
+            int bankBase = cacheBase;
+            byte[] recs = cache;
             if (recs == null) { Say(L.T("Luces: el SMC-PAD no respondió.")); return; }
             if (!originals.ContainsKey(bankBase))
             {
@@ -1861,7 +1889,8 @@ namespace PadBox
                 if (r < 0) continue;
                 int at = r * RecSize + 5;
                 if (recs[at] == c[i].R && recs[at + 1] == c[i].G && recs[at + 2] == c[i].B) continue;
-                if (!WriteReg(5, bankBase + at, new[] { c[i].R, c[i].G, c[i].B })) { Say(L.T("Luces: el SMC-PAD no confirmó el cambio de color.")); return; }
+                if (!WriteReg(5, bankBase + at, new[] { c[i].R, c[i].G, c[i].B })) { cache = null; Say(L.T("Luces: el SMC-PAD no confirmó el cambio de color.")); return; }
+                recs[at] = c[i].R; recs[at + 1] = c[i].G; recs[at + 2] = c[i].B;
             }
         }
 
@@ -1902,6 +1931,9 @@ namespace PadBox
         public string Title = "", Sub = "", Note = "";
         public Color Accent = Theme.Music;
         public bool Selected, Hit, Learning, Fixed, On;
+        public float Glow;                 // iluminación al tocar: 0..1
+        public Color GlowColor;
+        public PadCue Cue;                 // tutorial: qué hacer con este pad
 
         public PadButton()
         {
@@ -1917,17 +1949,22 @@ namespace PadBox
             g.Clear(Parent != null ? Parent.BackColor : Theme.Bg);
             var r = new RectangleF(2, 2, Width - 5, Height - 5);
             double t = Hit ? 0.8 : On ? 0.45 : Fixed ? 0.22 : 0.13;
+            var fill = Theme.Blend(Theme.Pad, Accent, t);
+            var bc = Learning ? Theme.Warn : Selected ? Accent : Theme.Blend(Theme.Line, Accent, .25);
+            bool strong = Selected || Learning;
+            if (Cue != PadCue.None && !Learning) { fill = LearnTheme.Fill(Cue, Accent); bc = LearnTheme.Border(Cue, Accent); strong = Cue >= PadCue.After; }
+            if (Glow > 0) fill = Theme.Blend(fill, GlowColor, Glow * .85);
             using (var path = Theme.Round(r, 12 * k))
             {
-                using (var b = new SolidBrush(Theme.Blend(Theme.Pad, Accent, t))) g.FillPath(b, path);
-                var bc = Learning ? Theme.Warn : Selected ? Accent : Theme.Blend(Theme.Line, Accent, .25);
-                using (var p = new Pen(bc, (Selected || Learning ? 2.5f : 1f) * k))
+                using (var b = new SolidBrush(fill)) g.FillPath(b, path);
+                using (var p = new Pen(bc, (strong ? 2.5f : 1f) * k))
                 {
                     if (Learning) p.DashStyle = DashStyle.Dash;
                     g.DrawPath(p, path);
                 }
             }
             int pad = (int)(12 * k), subH = (int)(20 * k), top = (int)(18 * k);
+            if (Cue != PadCue.None) { LearnTheme.DrawText(g, this, pad, subH, top); return; }
             TextRenderer.DrawText(g, Number.ToString(), Theme.Small, new Point(pad, pad - 4), Theme.Muted);
             if (Note.Length > 0)
                 TextRenderer.DrawText(g, Note, Theme.Small, new Rectangle(0, pad - 4, Width - pad, subH), Theme.Muted, TextFormatFlags.Right);
@@ -2267,7 +2304,7 @@ namespace PadBox
     }
 
     // ---------- ventana principal ----------
-    public class MainForm : Form
+    public partial class MainForm : Form
     {
         [DllImport("user32.dll")] static extern short GetAsyncKeyState(int vk);
 
@@ -2353,15 +2390,7 @@ namespace PadBox
             if (TryColor(a.Color, out c)) return c;
             return Icons.Get(Cur.Icon).Color;
         }
-        static bool TryColor(string hex, out Color c)
-        {
-            c = Color.Empty;
-            if (string.IsNullOrEmpty(hex) || hex.Length != 7 || hex[0] != '#') return false;
-            int v;
-            if (!int.TryParse(hex.Substring(1), System.Globalization.NumberStyles.HexNumber, null, out v)) return false;
-            c = Color.FromArgb(255, Color.FromArgb(v));
-            return true;
-        }
+        static bool TryColor(string hex, out Color c) { return Theme.TryHex(hex, out c); }
 
         public MainForm(bool hidden)
         {
@@ -2373,7 +2402,7 @@ namespace PadBox
             AutoScaleMode = AutoScaleMode.Dpi;
             Text = "PadBox " + Program.Version;
             BackColor = Theme.Bg; ForeColor = Theme.Text; Font = Theme.Base;
-            ClientSize = new Size(1100, 760);
+            ClientSize = new Size(1200, 760);
             MinimumSize = new Size(820, 740);   // cabe en pantallas verticales de 1296 px al 150 %
             StartPosition = FormStartPosition.CenterScreen;
             KeyPreview = true;
@@ -2406,7 +2435,9 @@ namespace PadBox
             {
                 int idx = i;
                 var p = new PadButton { Number = i + 1, Dock = DockStyle.Fill, Margin = new Padding(5) };
-                p.Click += (s, e) => { sel = idx; RefreshPads(); LoadEditor(); };
+                p.Click += (s, e) => { if (learnOn) return; sel = idx; RefreshPads(); LoadEditor(); };
+                p.MouseDown += (s, e) => { if (learnOn) PadDown(idx, 100); };   // en «Aprender» también se puede tocar con el mouse
+                p.MouseUp += (s, e) => { if (learnOn || pads[idx].Hit) PadUp(idx); };
                 p.AllowDrop = true;   // arrastrar archivos de audio sobre el pad
                 p.DragEnter += (s, e) => e.Effect = DroppedAudio(e).Count > 0 ? DragDropEffects.Copy : DragDropEffects.None;
                 p.DragDrop += (s, e) => AssignSounds(idx, DroppedAudio(e));
@@ -2445,7 +2476,9 @@ namespace PadBox
             var bDel = MkButton(L.T("Borrar"), 64); bDel.Click += (s, e) => DeletePreset();
             var bHelp = MkButton("?", 36); bHelp.Font = Theme.Bold; bHelp.Click += (s, e) => ShowTour();
             new ToolTip().SetToolTip(bHelp, L.T("Guía rápida"));
-            flow.Controls.AddRange(new Control[] { title, btnMusic, btnOffice, Inline("Preset:", 18), btnIcon, cboPreset, bNew, bDup, bRen, bDel, bHelp });
+            btnLearn = MkButton(L.T("APRENDER"), 108); btnLearn.Font = Theme.Bold;
+            btnLearn.Click += (s, e) => { if (learnOn) ExitLearn(); else EnterLearn(); };
+            flow.Controls.AddRange(new Control[] { title, btnMusic, btnOffice, btnLearn, Inline("Preset:", 18), btnIcon, cboPreset, bNew, bDup, bRen, bDel, bHelp });
 
             // editor
             // Con barra vertical si la ventana es baja; el ancho extra deja lugar a la barra para que no aparezca la horizontal
@@ -2551,6 +2584,9 @@ namespace PadBox
                 Text = L.T("Los cambios se guardan solos.\nPad 1: modo · Pad 2: preset anterior · Pad 3: preset siguiente.") };
             grpAction.Controls.Add(hint);
 
+            editorPanel = editor;
+            BuildLearn();
+
             // barra inferior
             bottom = new Panel { Dock = DockStyle.Bottom, Height = 124, BackColor = Theme.Panel };
             lblStatus = new Label { Dock = DockStyle.Bottom, Height = 28, Padding = new Padding(18, 4, 0, 0), ForeColor = Theme.Muted, BackColor = Theme.Bg };
@@ -2592,12 +2628,15 @@ namespace PadBox
                 OpenIn();   // vuelve a abrir con el perfil nuevo (notas, número de pads y luces)
                 RefreshAll();
             };
-            bflow.Controls.AddRange(new Control[] { lblConn, Inline(L.T("Controlador:"), 0), cboDevice, Inline(L.T("Entrada:"), 8), cboIn, Inline(L.T("Salida música:"), 8), cboOut, bRefresh, btnDetect, chkOsd, chkStartup, chkLights, bReset, Inline(L.T("Idioma:"), 8), cboLang });
+            bflow.Controls.AddRange(new Control[] { lblConn, Inline(L.T("Controlador:"), 0), cboDevice, Inline(L.T("Entrada:"), 8), cboIn, Inline(L.T("Salida música:"), 8), cboOut, bRefresh, btnDetect, chkOsd, chkStartup, chkLights });
+            BuildFx(bflow);
+            bflow.Controls.AddRange(new Control[] { bReset, Inline(L.T("Idioma:"), 8), cboLang });
             bottom.Controls.Add(bflow);
             bottom.Controls.Add(lblStatus);
 
             Controls.Add(grid);
             Controls.Add(editor);
+            Controls.Add(learnPanel);
             Controls.Add(top);
             Controls.Add(bottom);
         }
@@ -2677,6 +2716,7 @@ namespace PadBox
         void ShowTour()
         {
             if (tour != null) { tour.Activate(); return; }
+            ExitLearn();
             ShowMain();
             bool wasOffice = cfg.OfficeMode;
             tray.ContextMenuStrip.Enabled = false;
@@ -2816,6 +2856,7 @@ namespace PadBox
                 if (!tipShown) { tray.ShowBalloonTip(3000, L.T("PadBox sigue activo"), L.T("Los pads siguen funcionando. Ábrelo desde el icono junto al reloj."), ToolTipIcon.Info); tipShown = true; }
                 return;
             }
+            learnTimer.Stop(); fxTimer.Stop();
             ReleaseAll();
             StopLoops();
             SaveConfig();
@@ -3104,6 +3145,7 @@ namespace PadBox
             for (int i = 0; i < 16; i++) pads[i].Visible = i < PadCount;
             padGrid.ResumeLayout();
             if (sel >= PadCount) sel = PadLayout.FixedPads;
+            if (LessonKit && learnPads != PadCount) LoadLesson(true);   // otro controlador: se reparte de nuevo la lección
             RefreshPads();
         }
 
@@ -3156,9 +3198,10 @@ namespace PadBox
         void ApplyProgram()
         {
             if (midiOut == null || cfg.OfficeMode) return;
-            SendProgram(0, 0, Cur.Program);
-            SendProgram(1, 1, Cur.Program2);
-            SendProgram(2, 9, Math.Max(1, Cur.DrumKit));   // canal 10: juego de batería (estándar si el preset no pide otro)
+            bool own = LessonKit;   // en «Aprender» mandan los instrumentos de la lección
+            SendProgram(0, 0, own ? lesson.Program : Cur.Program);
+            SendProgram(1, 1, own ? lesson.Program2 : Cur.Program2);
+            SendProgram(2, 9, Math.Max(1, own ? lesson.DrumKit : Cur.DrumKit));   // canal 10: juego de batería (estándar si el preset no pide otro)
         }
         void SendProgram(int slot, int ch, int prog)
         {
@@ -3211,9 +3254,11 @@ namespace PadBox
                 if (i == 0 && tour.Step >= 2) return;                                // cada paso se queda en su modo
                 if (cfg.OfficeMode && i >= PadLayout.FixedPads) return;              // en la guía los atajos solo se muestran
             }
+            if (learnOn) { LearnDown(i, vel); return; }
             if (i == 0) { SetMode(!cfg.OfficeMode); return; }
             if (i == 1) { SelectPreset(PrevIdx); return; }
             if (i == 2) { SelectPreset(NextIdx); return; }
+            FxStart(i);
             Exec(i, Cur.Pads[i - PadLayout.FixedPads], vel);
         }
         void PadUp(int i)
@@ -3308,7 +3353,8 @@ namespace PadBox
             if (clip != null)
             {
                 float v = volume / 1000f;
-                int grid = Cur.SyncBpm > 0 ? (int)Math.Round(Mixer.Rate * 60.0 / Cur.SyncBpm * 4 * Math.Max(1, Cur.SyncBars)) : 0;
+                int syncBpm = LessonKit ? lesson.SyncBpm : Cur.SyncBpm, syncBars = LessonKit ? lesson.SyncBars : Cur.SyncBars;
+                int grid = syncBpm > 0 ? (int)Math.Round(Mixer.Rate * 60.0 / syncBpm * 4 * Math.Max(1, syncBars)) : 0;
                 if (a.Num == 2)
                 {
                     toggles[i] = !toggles[i];
@@ -3340,7 +3386,7 @@ namespace PadBox
             var keep = new List<int>();
             for (int i = PadLayout.FixedPads; i < 16; i++)
             {
-                var a = Cur.Pads[i - PadLayout.FixedPads];
+                var a = ActionAt(i);
                 if (a.Type != "sound") continue;
                 var path = Sounds.Resolve(a.Value);
                 if (path.Length == 0 || !File.Exists(path)) continue;
@@ -3349,15 +3395,16 @@ namespace PadBox
             }
             samples.Keep(keep);
         }
-        static List<string> DroppedAudio(DragEventArgs e)
+        List<string> DroppedAudio(DragEventArgs e)
         {
             var files = e.Data.GetDataPresent(DataFormats.FileDrop) ? e.Data.GetData(DataFormats.FileDrop) as string[] : null;
-            return files == null ? new List<string>() : files.Where(Sounds.IsAudio).ToList();
+            return files == null ? new List<string>() : files.Where(f => Sounds.IsAudio(f) || (learnOn && IsMidi(f))).ToList();
         }
         // Asigna uno o varios archivos a partir del pad indicado (los siguientes pads reciben el resto)
         void AssignSounds(int pad, List<string> files)
         {
             if (files.Count == 0) return;
+            if (learnOn) { BeginInvoke(new Action(() => ImportSong(files[0]))); return; }   // en «Aprender», soltar una canción la divide en pedazos
             if (pad < PadLayout.FixedPads) { Status(L.T("Los pads 1, 2 y 3 son fijos (modo y presets). Suelta el sonido en los pads 4 a 16.")); return; }
             int assigned = 0;
             foreach (var f in files)
@@ -3429,6 +3476,7 @@ namespace PadBox
         // ---------- modos y presets ----------
         void SetMode(bool office)
         {
+            LeaveLearn();
             ReleaseAll();
             StopLoops();
             seqPos.Clear();
@@ -3442,6 +3490,7 @@ namespace PadBox
         }
         void SelectPreset(int i)
         {
+            LeaveLearn();
             ReleaseAll();
             StopLoops();
             seqPos.Clear();
@@ -3551,12 +3600,17 @@ namespace PadBox
         }
         void UpdatePadColors()
         {
-            if (lights == null) return;
+            if (lights != null) lights.Apply(learnOn ? LearnColors() : BaseColors(), cfg.InNotes.ToArray());
+        }
+        // Colores del preset, con la iluminación en marcha encima
+        Color[] BaseColors()
+        {
             var c = new Color[16];
             c[0] = Accent;                        // pad 1: color del modo
             c[1] = c[2] = Theme.Fixed;            // pads 2 y 3: amarillo (preset anterior / siguiente)
-            for (int i = PadLayout.FixedPads; i < 16; i++) c[i] = PadColor(Cur.Pads[i - PadLayout.FixedPads]);
-            lights.Apply(c, cfg.InNotes.ToArray());
+            for (int i = PadLayout.FixedPads; i < 16; i++) c[i] = PadColor(ActionAt(i));
+            for (int i = 0; i < 16; i++) if (fxShown[i]) c[i] = fxColor[i];
+            return c;
         }
 
         // ---------- detectar pads ----------
@@ -3593,8 +3647,9 @@ namespace PadBox
         void RefreshAll()
         {
             loading = true;
-            StyleMode(btnMusic, !cfg.OfficeMode, Theme.Music);
-            StyleMode(btnOffice, cfg.OfficeMode, Theme.Office);
+            StyleMode(btnMusic, !cfg.OfficeMode && !learnOn, Theme.Music);
+            StyleMode(btnOffice, cfg.OfficeMode && !learnOn, Theme.Office);
+            StyleMode(btnLearn, learnOn, LearnTheme.Main);
             cboPreset.Items.Clear();
             foreach (var p in Presets) cboPreset.Items.Add(p.Name);
             cboPreset.SelectedIndex = Idx;
@@ -3621,6 +3676,8 @@ namespace PadBox
                 p.Selected = i == sel;
                 p.Learning = i == detectIdx;
                 p.Note = Mus.NoteName(cfg.InNotes[i]);
+                p.Cue = learnOn ? cues[i] : PadCue.None;
+                if (learnOn && LearnPad(p, i)) { p.Invalidate(); continue; }
                 if (i < PadLayout.FixedPads)
                 {
                     p.Fixed = true; p.Accent = i == 0 ? Accent : Theme.Fixed; p.On = false;
@@ -3869,7 +3926,7 @@ namespace PadBox
     {
         [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
 
-        public const string Version = "1.2.0";
+        public const string Version = "1.3.0";
         public static bool FirstRunTest;   // pruebas: deja abrir la guía sola aunque sea una prueba
         public static bool TestMode;   // capturas de prueba: no tocar las luces del pad
 

@@ -5,6 +5,7 @@ dist/
 # Datos de cada usuario: no se publican
 padbox-config.json
 smc-pad-config.json
+padbox-lecciones.json
 *.log
 Sonidos/
 

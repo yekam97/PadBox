@@ -1,4 +1,4 @@
-PadBox 1.2.0
+PadBox 1.3.0
 ============
 (English below)
 
@@ -13,6 +13,9 @@ Pad 3: preset siguiente
 
 - Haz clic en un pad en la pantalla para cambiar lo que hace.
 - Arrastra archivos mp3 o wav sobre un pad para asignarle un sonido.
+- APRENDER: PadBox ilumina el pad que sigue. Verde: toca ahora. Azul: sigue después.
+  Puedes practicar ritmos, escribir notas, grabar lo que tocas o dividir una canción.
+- «Luces al tocar» (abajo): ilumina los pads de alrededor del que tocas.
 - Al cerrar la ventana, PadBox sigue funcionando junto al reloj.
   Para salir: clic derecho en el icono → Salir.
 
@@ -33,6 +36,8 @@ English
 
 Pad 1: switch between MUSIC and OFFICE · Pad 2: previous preset · Pad 3: next preset
 Click a pad on screen to change what it does. Drag mp3 or wav files onto a pad to assign a sound.
+LEARN lights up the next pad: green = press now, blue = comes next.
+"Lights on press" (at the bottom) lights up the pads around the one you press.
 The app follows your Windows language; change it under "Language" at the bottom.
 PadBox is not affiliated with any brand it mentions. See AVISOS.txt (legal notices, in Spanish).
 Microsoft Store version: https://apps.microsoft.com/detail/9N7H11FB7SL7
